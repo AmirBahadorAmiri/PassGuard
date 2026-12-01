@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Chakra UI semantic tokens, dark mode -->
+    <color name="chakra_bg">#09090B</color>
+    <color name="chakra_bg_subtle">#09090B</color>
+    <color name="chakra_bg_muted">#18181B</color>
+    <color name="chakra_bg_panel">#18181B</color>
+    <color name="chakra_fg">#FAFAFA</color>
+    <color name="chakra_fg_muted">#A1A1AA</color>
+    <color name="chakra_fg_subtle">#71717A</color>
+    <color name="chakra_border">#27272A</color>
+    <color name="chakra_border_strong">#3F3F46</color>
+    <color name="chakra_teal_solid">#0D9488</color>
+    <color name="chakra_teal_solid_hover">#14B8A6</color>
+    <color name="chakra_teal_fg">#5EEAD4</color>
+    <color name="chakra_teal_subtle">#042F2E</color>
+    <color name="chakra_teal_muted">#115E59</color>
+    <color name="chakra_green_solid">#16A34A</color>
+    <color name="chakra_green_subtle">#052E16</color>
+    <color name="chakra_green_fg">#86EFAC</color>
+    <color name="chakra_red_solid">#DC2626</color>
+    <color name="chakra_red_subtle">#450A0A</color>
+    <color name="chakra_red_fg">#FCA5A5</color>
+    <color name="chakra_on_solid">#FFFFFF</color>
+</resources>
