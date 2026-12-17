@@ -9,7 +9,7 @@
 # PassGuard (پس‌گارد)
 ### Generate strong passwords and keep them encrypted.
 
-**PassGuard** is an offline Android application for generating strong random passwords and storing them securely, combining a password generator, an encrypted vault protected by the Android Keystore, and encrypted or plain JSON backup files.
+**PassGuard** is an offline Android application for generating strong random passwords or adding existing passwords manually, storing them securely in an encrypted vault, editing saved entries, and exporting or importing JSON backups that are either encrypted with a user passphrase or stored as plain text.
 
 ---
 
@@ -25,11 +25,11 @@ The latest version is distributed through the GitHub Releases page.
 
 ## App Preview
 
-The following screenshots show the password generator screen, the save dialog, and the saved passwords list.
+The following screenshots show the password generator screen and the saved passwords list.
 
-| Generator | Save Dialog | Saved Passwords |
-|:---:|:---:|:---:|
-| <img width="220" height="491" alt="Password generator screen with the generated password and options" src="screenshots/main.png" /> | <img width="220" height="491" alt="Dialog for naming a generated password before saving it" src="screenshots/save-dialog.png" /> | <img width="220" height="491" alt="List of saved passwords with reveal, edit, copy and delete actions" src="screenshots/saved-passwords.png" /> |
+| Generator | Saved Passwords |
+|:---:|:---:|
+| <img width="220" height="491" alt="Password generator screen with the generated password and options" src="screenshots/main.png" /> | <img width="220" height="491" alt="List of saved passwords with reveal, edit, copy and delete actions" src="screenshots/saved-passwords.png" /> |
 
 ---
 

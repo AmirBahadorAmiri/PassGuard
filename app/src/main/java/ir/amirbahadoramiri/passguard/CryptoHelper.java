@@ -26,7 +26,7 @@ import javax.crypto.spec.GCMParameterSpec;
 public final class CryptoHelper {
 
     private static final String ANDROID_KEYSTORE = "AndroidKeyStore";
-    private static final String KEY_ALIAS = "sendo_secret_key";
+    private static final String KEY_ALIAS = "KEY_ALIAS";
     private static final String TRANSFORMATION = "AES/GCM/NoPadding";
     private static final String PREFIX = "enc1:";
     private static final int IV_LENGTH = 12;
