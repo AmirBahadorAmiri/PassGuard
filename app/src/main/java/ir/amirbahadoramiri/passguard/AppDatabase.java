@@ -1,4 +1,4 @@
-package ir.amirbahadoramiri.passkey;
+package ir.amirbahadoramiri.passguard;
 
 import android.content.Context;
 
@@ -20,7 +20,7 @@ public abstract class AppDatabase extends RoomDatabase {
                     instance = Room.databaseBuilder(
                             context.getApplicationContext(),
                             AppDatabase.class,
-                            "passkey.db"
+                            "passguard.db"
                     ).build();
                 }
             }

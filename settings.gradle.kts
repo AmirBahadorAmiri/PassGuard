@@ -24,5 +24,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PassKey"
+rootProject.name = "PassGuard"
 include(":app")

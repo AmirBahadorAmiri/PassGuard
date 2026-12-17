@@ -1,4 +1,4 @@
-package ir.amirbahadoramiri.passkey;
+package ir.amirbahadoramiri.passguard;
 
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;

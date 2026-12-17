@@ -1,4 +1,4 @@
-package ir.amirbahadoramiri.passkey
+package ir.amirbahadoramiri.passguard
 
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
@@ -11,7 +11,8 @@ import androidx.recyclerview.widget.RecyclerView
 
 class PasswordAdapter(
     private val onCopy: (PasswordEntry) -> Unit,
-    private val onDelete: (PasswordEntry) -> Unit
+    private val onDelete: (PasswordEntry) -> Unit,
+    private val onEdit: (PasswordEntry) -> Unit
 ) : RecyclerView.Adapter<PasswordAdapter.ViewHolder>() {
 
     private val items = mutableListOf<PasswordEntry>()
@@ -62,6 +63,7 @@ class PasswordAdapter(
             notifyItemChanged(holder.bindingAdapterPosition)
         }
         holder.copy.setOnClickListener { onCopy(item) }
+        holder.edit.setOnClickListener { onEdit(item) }
         holder.delete.setOnClickListener { onDelete(item) }
     }
 
@@ -70,6 +72,7 @@ class PasswordAdapter(
         val password: TextView = view.findViewById(R.id.itemPassword)
         val eye: ImageButton = view.findViewById(R.id.itemEye)
         val copy: ImageButton = view.findViewById(R.id.itemCopy)
+        val edit: ImageButton = view.findViewById(R.id.itemEdit)
         val delete: ImageButton = view.findViewById(R.id.itemDelete)
     }
 

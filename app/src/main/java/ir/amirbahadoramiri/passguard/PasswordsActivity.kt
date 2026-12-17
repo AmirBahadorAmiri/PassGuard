@@ -1,14 +1,16 @@
-package ir.amirbahadoramiri.passkey
+package ir.amirbahadoramiri.passguard
 
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
+import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -20,6 +22,7 @@ import com.amirbahadoramiri.logger.Logger
 import com.github.amirbahadoramiri.telegramdialog.TelegramAlertDialog
 import com.github.amirbahadoramiri.telegramdialog.TelegramConfirmDialog
 import com.github.amirbahadoramiri.telegramdialog.TelegramInputDialog
+import com.github.amirbahadoramiri.telegramdialog.TelegramLoadingDialog
 import com.github.amirbahadoramiri.telegramdialog.direction.DialogDirection
 import com.github.amirbahadoramiri.telegramdialog.listeners.OnAlertListener
 import com.github.amirbahadoramiri.telegramdialog.listeners.OnConfirmListener
@@ -36,22 +39,21 @@ class PasswordsActivity : AppCompatActivity() {
     private lateinit var statusAlert: TextView
     private lateinit var savedCount: TextView
 
-    private var pendingPassphrase = ""
+    private var pendingPassphrase: String? = null
+    private var loadingDialog: TelegramLoadingDialog? = null
 
     private val createBackup = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         val passphrase = pendingPassphrase
-        pendingPassphrase = ""
-        if (uri != null && passphrase.isNotEmpty()) exportTo(uri, passphrase)
+        pendingPassphrase = null
+        if (uri != null) exportTo(uri, passphrase)
     }
 
     private val openBackup = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri != null) {
-            askPassphrase(R.string.import_passphrase_title) { importFrom(uri, it) }
-        }
+        if (uri != null) prepareImport(uri)
     }
 
     private val hideStatus = Runnable { statusAlert.isVisible = false }
@@ -76,7 +78,7 @@ class PasswordsActivity : AppCompatActivity() {
         statusAlert = findViewById(R.id.statusAlert)
         savedCount = findViewById(R.id.savedCount)
 
-        adapter = PasswordAdapter(::copyPassword, ::confirmDelete)
+        adapter = PasswordAdapter(::copyPassword, ::confirmDelete, ::editPassword)
         findViewById<RecyclerView>(R.id.passwordList).apply {
             layoutManager = LinearLayoutManager(this@PasswordsActivity)
             adapter = this@PasswordsActivity.adapter
@@ -84,10 +86,7 @@ class PasswordsActivity : AppCompatActivity() {
 
         findViewById<ImageButton>(R.id.backButton).setOnClickListener { finish() }
         findViewById<ImageButton>(R.id.exportButton).setOnClickListener {
-            askPassphrase(R.string.export_passphrase_title) { passphrase ->
-                pendingPassphrase = passphrase
-                createBackup.launch("passkey-backup.json")
-            }
+            showExportChoice()
         }
         findViewById<ImageButton>(R.id.importButton).setOnClickListener {
             openBackup.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
@@ -115,7 +114,7 @@ class PasswordsActivity : AppCompatActivity() {
                     savedCount.text = entries.size.toString()
                 }
             } catch (e: Exception) {
-                Logger.error("PassKey", "loading passwords failed", e)
+                Logger.error("PassGuard", "loading passwords failed", e)
             }
         }
     }
@@ -160,19 +159,71 @@ class PasswordsActivity : AppCompatActivity() {
         dialog.show()
     }
 
-    private fun deletePassword(entry: PasswordEntry) {
+    private fun editPassword(entry: PasswordEntry) {
+        val current = CryptoHelper.decrypt(entry.password)
+        if (current.isEmpty()) {
+            showError(getString(R.string.decrypt_failed))
+            return
+        }
+        val view = layoutInflater.inflate(R.layout.dialog_edit_password, null)
+        val labelInput = view.findViewById<EditText>(R.id.editLabel)
+        val passwordInput = view.findViewById<EditText>(R.id.editPassword)
+        labelInput.setText(entry.label ?: "")
+        passwordInput.setText(current)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.edit_dialog_title)
+            .setView(view)
+            .setPositiveButton(R.string.save, null)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        dialog.show()
+        dialog.window?.setFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE
+        )
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val label = labelInput.text.toString().trim().ifEmpty { getString(R.string.untitled) }
+            val password = passwordInput.text.toString()
+            if (password.isEmpty()) {
+                showError(getString(R.string.password_empty))
+                return@setOnClickListener
+            }
+            dialog.dismiss()
+            updatePassword(entry.id, label, password)
+        }
+    }
+
+    private fun updatePassword(id: Long, label: String, password: String) {
         executor.execute {
             try {
-                database.passwordDao().delete(entry)
-                Logger.info("PassKey", "password deleted")
-                runOnUiThread { loadPasswords() }
+                database.passwordDao().updateEntry(id, label, CryptoHelper.encrypt(password))
+                Logger.info("PassGuard", "password updated")
+                runOnUiThread {
+                    loadPasswords()
+                    showStatus(getString(R.string.edited_toast))
+                }
             } catch (e: Exception) {
-                Logger.error("PassKey", "deleting password failed", e)
+                Logger.error("PassGuard", "updating password failed", e)
+                runOnUiThread { showError(getString(R.string.edit_failed)) }
             }
         }
     }
 
-    private fun exportTo(uri: Uri, passphrase: String) {
+    private fun deletePassword(entry: PasswordEntry) {
+        executor.execute {
+            try {
+                database.passwordDao().delete(entry)
+                Logger.info("PassGuard", "password deleted")
+                runOnUiThread { loadPasswords() }
+            } catch (e: Exception) {
+                Logger.error("PassGuard", "deleting password failed", e)
+            }
+        }
+    }
+
+    private fun exportTo(uri: Uri, passphrase: String?) {
+        val useLoading = passphrase != null
+        if (useLoading) showLoading()
         executor.execute {
             try {
                 var skipped = 0
@@ -188,7 +239,7 @@ class PasswordsActivity : AppCompatActivity() {
                 val json = Backup.encrypt(entries, passphrase)
                 val out = contentResolver.openOutputStream(uri) ?: error("cannot open file")
                 out.use { it.write(json.toByteArray()) }
-                Logger.info("PassKey", "backup exported")
+                Logger.info("PassGuard", "backup exported")
                 runOnUiThread {
                     if (skipped > 0) {
                         showStatus(getString(R.string.exported_partial_toast, entries.size, skipped))
@@ -197,18 +248,40 @@ class PasswordsActivity : AppCompatActivity() {
                     }
                 }
             } catch (e: Exception) {
-                Logger.error("PassKey", "export failed", e)
+                Logger.error("PassGuard", "export failed", e)
                 runOnUiThread { showError(getString(R.string.export_failed)) }
+            } finally {
+                if (useLoading) runOnUiThread { hideLoading() }
             }
         }
     }
 
-    private fun importFrom(uri: Uri, passphrase: String) {
+    private fun prepareImport(uri: Uri) {
         executor.execute {
             try {
                 val json = contentResolver.openInputStream(uri)
                     ?.use { String(it.readBytes(), Charsets.UTF_8) }
                     ?: error("cannot open file")
+                val needsPassphrase = Backup.requiresPassphrase(json)
+                runOnUiThread {
+                    if (needsPassphrase) {
+                        askPassphrase(R.string.import_passphrase_title) { importJson(json, it) }
+                    } else {
+                        importJson(json, null)
+                    }
+                }
+            } catch (e: Exception) {
+                Logger.error("PassGuard", "import failed", e)
+                runOnUiThread { showError(getString(R.string.import_failed)) }
+            }
+        }
+    }
+
+    private fun importJson(json: String, passphrase: String?) {
+        val useLoading = passphrase != null
+        if (useLoading) showLoading()
+        executor.execute {
+            try {
                 val items = Backup.decrypt(json, passphrase)
                 val dao = database.passwordDao()
                 val seen = dao.getAll().map { it.label to it.createdAt }.toMutableSet()
@@ -222,7 +295,7 @@ class PasswordsActivity : AppCompatActivity() {
                     }
                 }
                 database.runInTransaction { dao.insertAll(fresh) }
-                Logger.info("PassKey", "backup imported")
+                Logger.info("PassGuard", "backup imported")
                 runOnUiThread {
                     loadPasswords()
                     if (fresh.isEmpty()) {
@@ -232,10 +305,62 @@ class PasswordsActivity : AppCompatActivity() {
                     }
                 }
             } catch (e: Exception) {
-                Logger.error("PassKey", "import failed", e)
+                Logger.error("PassGuard", "import failed", e)
                 runOnUiThread { showError(getString(R.string.import_failed)) }
+            } finally {
+                if (useLoading) runOnUiThread { hideLoading() }
             }
         }
+    }
+
+    private fun showLoading() {
+        loadingDialog?.dismiss()
+        loadingDialog = TelegramLoadingDialog(this)
+            .setCancelable(false)
+            .setCardRadius(12)
+            .setCardBackgroundColor(chakra(R.color.chakra_bg_panel))
+            .also { it.show() }
+    }
+
+    private fun hideLoading() {
+        loadingDialog?.dismiss()
+        loadingDialog = null
+    }
+
+    private fun showExportChoice() {
+        val dialog = TelegramConfirmDialog(this, DialogDirection.RTL)
+            .setTitle(getString(R.string.export_choice_title))
+            .setMessage(getString(R.string.export_choice_message))
+            .setPositiveButtonText(getString(R.string.export_choice_custom))
+            .setNegativeButtonText(getString(R.string.export_choice_none))
+            .setCancelable(true)
+            .setCardRadius(12)
+            .setCardBackgroundColor(chakra(R.color.chakra_bg_panel))
+            .setTitleTextColor(chakra(R.color.chakra_fg))
+            .setMessageTextColor(chakra(R.color.chakra_fg_muted))
+            .setPositiveButtonBackgroundColor(chakra(R.color.chakra_teal_solid))
+            .setPositiveButtonTextColor(chakra(R.color.chakra_on_solid))
+            .setPositiveButtonCornerRadius(8)
+            .setNegativeButtonBackgroundColor(Color.TRANSPARENT)
+            .setNegativeButtonTextColor(chakra(R.color.chakra_fg))
+            .setNegativeButtonCornerRadius(8)
+        dialog.setOnClickListener(object : OnConfirmListener {
+            override fun onPositiveButtonClicked() {
+                dialog.dismiss()
+                askPassphrase(R.string.export_passphrase_title) { launchExport(it) }
+            }
+
+            override fun onNegativeButtonClicked() {
+                dialog.dismiss()
+                showExportNotice()
+            }
+        })
+        dialog.show()
+    }
+
+    private fun launchExport(passphrase: String?) {
+        pendingPassphrase = passphrase
+        createBackup.launch("passguard-backup.json")
     }
 
     private fun askPassphrase(titleRes: Int, onConfirm: (String) -> Unit) {
@@ -265,6 +390,29 @@ class PasswordsActivity : AppCompatActivity() {
                     return
                 }
                 onConfirm(passphrase)
+            }
+        })
+        dialog.show()
+    }
+
+    private fun showExportNotice() {
+        val dialog = TelegramAlertDialog(this)
+            .setDirection(DialogDirection.RTL)
+            .setTitle(getString(R.string.export_notice_title))
+            .setMessage(getString(R.string.export_notice_message))
+            .setPositiveButtonText(getString(R.string.export_notice_continue))
+            .setCancelable(true)
+            .setCardRadius(12)
+            .setCardBackgroundColor(chakra(R.color.chakra_bg_panel))
+            .setTitleTextColor(chakra(R.color.chakra_fg))
+            .setMessageTextColor(chakra(R.color.chakra_fg_muted))
+            .setPositiveButtonBackgroundColor(chakra(R.color.chakra_teal_solid))
+            .setPositiveButtonTextColor(chakra(R.color.chakra_on_solid))
+            .setPositiveButtonCornerRadius(8)
+        dialog.setOnClickListener(object : OnAlertListener {
+            override fun onPositiveButtonClicked() {
+                dialog.dismiss()
+                launchExport(null)
             }
         })
         dialog.show()
@@ -304,6 +452,7 @@ class PasswordsActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        hideLoading()
         statusAlert.removeCallbacks(hideStatus)
         executor.shutdown()
         super.onDestroy()

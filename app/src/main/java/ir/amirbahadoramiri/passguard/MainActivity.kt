@@ -1,12 +1,14 @@
-package ir.amirbahadoramiri.passkey
+package ir.amirbahadoramiri.passguard
 
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.WindowManager
+import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -76,6 +78,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.openSavedButton).setOnClickListener {
             startActivity(Intent(this, PasswordsActivity::class.java))
         }
+        findViewById<ImageButton>(R.id.customPasswordButton).setOnClickListener {
+            showCustomPasswordDialog()
+        }
         generatedEye.setOnClickListener {
             cancelTyping()
             generatedVisible = !generatedVisible
@@ -112,7 +117,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun generatePassword(animate: Boolean = false) {
         val next = PasswordGenerator.generate(lengthSlider.value.toInt(), options())
-        Logger.debug("PassKey", "new password generated")
+        Logger.debug("PassGuard", "new password generated")
         if (!animate) {
             applyPassword(next)
         } else {
@@ -200,25 +205,52 @@ class MainActivity : AppCompatActivity() {
             override fun onPositiveButtonClicked(value: String) {
                 dialog.dismiss()
                 val label = value.trim().ifEmpty { getString(R.string.untitled) }
-                savePassword(label)
+                savePassword(label, currentPassword)
             }
         })
         dialog.show()
     }
 
-    private fun savePassword(label: String) {
+    private fun showCustomPasswordDialog() {
+        val view = layoutInflater.inflate(R.layout.dialog_edit_password, null)
+        val labelInput = view.findViewById<EditText>(R.id.editLabel)
+        val passwordInput = view.findViewById<EditText>(R.id.editPassword)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.add_custom_password)
+            .setView(view)
+            .setPositiveButton(R.string.save, null)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        dialog.show()
+        dialog.window?.setFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE
+        )
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val password = passwordInput.text.toString()
+            if (password.isEmpty()) {
+                showError(getString(R.string.password_empty))
+                return@setOnClickListener
+            }
+            val label = labelInput.text.toString().trim().ifEmpty { getString(R.string.untitled) }
+            dialog.dismiss()
+            savePassword(label, password)
+        }
+    }
+
+    private fun savePassword(label: String, password: String) {
         val entry = PasswordEntry().apply {
             this.label = label
-            password = CryptoHelper.encrypt(currentPassword)
+            this.password = CryptoHelper.encrypt(password)
             createdAt = System.currentTimeMillis()
         }
         executor.execute {
             try {
                 database.passwordDao().insert(entry)
-                Logger.info("PassKey", "password saved")
+                Logger.info("PassGuard", "password saved")
                 runOnUiThread { showStatus(getString(R.string.saved_toast)) }
             } catch (e: Exception) {
-                Logger.error("PassKey", "saving password failed", e)
+                Logger.error("PassGuard", "saving password failed", e)
                 runOnUiThread { showError(getString(R.string.save_failed)) }
             }
         }

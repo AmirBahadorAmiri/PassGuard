@@ -1,4 +1,4 @@
-package ir.amirbahadoramiri.passkey
+package ir.amirbahadoramiri.passguard
 
 import android.util.Base64
 import org.json.JSONArray
@@ -11,9 +11,12 @@ import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Encrypted backup file: PBKDF2-derived AES-256/GCM key from a user passphrase, payload is a JSON
- * array of entries. The passphrase is never stored. File layout:
- * {"app":"PassKey","version":1,"data":base64(salt || iv || ciphertext)}.
+ * Backup file: either a plain JSON file ("customPassword": false, entries readable by anyone)
+ * or AES-256/GCM encrypted with a key derived from a user passphrase ("customPassword": true,
+ * PBKDF2-HMAC-SHA256). The passphrase is never stored. Layouts:
+ * plain: {"app":"PassGuard","version":1,"customPassword":false,"entries":[...]}
+ * encrypted: {"app":"PassGuard","version":1,"customPassword":true,"iterations":...,
+ *             "data":base64(salt || iv || ciphertext)}
  */
 object Backup {
 
@@ -25,7 +28,41 @@ object Backup {
 
     class Entry(val label: String, val password: String, val createdAt: Long)
 
-    fun encrypt(entries: List<Entry>, passphrase: String): String {
+    fun encrypt(entries: List<Entry>, passphrase: String? = null): String {
+        val root = JSONObject()
+            .put("app", "PassGuard")
+            .put("version", 1)
+            .put("customPassword", passphrase != null)
+        if (passphrase == null) {
+            return root.put("entries", entriesJson(entries)).toString(2)
+        }
+        val sealed = seal(entriesJson(entries).toString().toByteArray(Charsets.UTF_8), passphrase)
+        return root
+            .put("iterations", ITERATIONS)
+            .put("data", Base64.encodeToString(sealed, Base64.NO_WRAP))
+            .toString(2)
+    }
+
+    fun requiresPassphrase(json: String): Boolean {
+        val root = JSONObject(json)
+        require(root.optString("app") == "PassGuard") { "not a PassGuard backup" }
+        // Files from before the flag existed used a user passphrase.
+        return if (root.has("customPassword")) root.getBoolean("customPassword") else true
+    }
+
+    fun decrypt(json: String, passphrase: String? = null): List<Entry> {
+        val root = JSONObject(json)
+        require(root.optString("app") == "PassGuard") { "not a PassGuard backup" }
+        if (!requiresPassphrase(json)) return entries(root.getJSONArray("entries"))
+        require(!passphrase.isNullOrEmpty()) { "passphrase required" }
+        val iterations = root.optInt("iterations", LEGACY_ITERATIONS)
+            .coerceIn(LEGACY_ITERATIONS, ITERATIONS)
+        val sealed = Base64.decode(root.getString("data"), Base64.NO_WRAP)
+        val plain = String(open(sealed, passphrase!!, iterations), Charsets.UTF_8)
+        return entries(JSONArray(plain))
+    }
+
+    private fun entriesJson(entries: List<Entry>): JSONArray {
         val payload = JSONArray()
         entries.forEach {
             payload.put(
@@ -35,25 +72,12 @@ object Backup {
                     .put("createdAt", it.createdAt)
             )
         }
-        val sealed = seal(payload.toString().toByteArray(Charsets.UTF_8), passphrase)
-        return JSONObject()
-            .put("app", "PassKey")
-            .put("version", 1)
-            .put("iterations", ITERATIONS)
-            .put("data", Base64.encodeToString(sealed, Base64.NO_WRAP))
-            .toString(2)
+        return payload
     }
 
-    fun decrypt(json: String, passphrase: String): List<Entry> {
-        val root = JSONObject(json)
-        require(root.optString("app") == "PassKey") { "not a PassKey backup" }
-        val iterations = root.optInt("iterations", LEGACY_ITERATIONS)
-        val sealed = Base64.decode(root.getString("data"), Base64.NO_WRAP)
-        val payload = JSONArray(String(open(sealed, passphrase, iterations), Charsets.UTF_8))
-        return (0 until payload.length()).map {
-            val item = payload.getJSONObject(it)
-            Entry(item.getString("label"), item.getString("password"), item.optLong("createdAt"))
-        }
+    private fun entries(payload: JSONArray): List<Entry> = (0 until payload.length()).map {
+        val item = payload.getJSONObject(it)
+        Entry(item.getString("label"), item.getString("password"), item.optLong("createdAt"))
     }
 
     internal fun seal(plain: ByteArray, passphrase: String): ByteArray =

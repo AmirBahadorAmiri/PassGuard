@@ -1,4 +1,4 @@
-package ir.amirbahadoramiri.passkey
+package ir.amirbahadoramiri.passguard
 
 import android.app.Activity
 import android.app.Application
@@ -24,7 +24,7 @@ object AppLock {
 }
 
 /** Locks the app again as soon as no activity is visible. */
-class PassKeyApp : Application() {
+class PassGuardApp : Application() {
 
     private var startedActivities = 0
 

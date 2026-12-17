@@ -1,6 +1,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Chakra UI tokens: teal primary, gray surfaces, hairline borders. -->
-    <style name="Base.Theme.PassKey" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Base.Theme.PassGuard" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/chakra_teal_solid</item>
         <item name="colorOnPrimary">@color/chakra_on_solid</item>
         <item name="colorPrimaryContainer">@color/chakra_teal_subtle</item>
@@ -19,5 +19,5 @@
         <item name="android:windowBackground">@color/chakra_bg_subtle</item>
     </style>
 
-    <style name="Theme.PassKey" parent="Base.Theme.PassKey" />
+    <style name="Theme.PassGuard" parent="Base.Theme.PassGuard" />
 </resources>

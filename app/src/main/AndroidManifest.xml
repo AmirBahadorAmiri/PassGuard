@@ -3,14 +3,14 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <application
-        android:name=".PassKeyApp"
+        android:name=".PassGuardApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@drawable/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.PassKey">
+        android:theme="@style/Theme.PassGuard">
         <activity
             android:name=".MainActivity"
             android:exported="true"

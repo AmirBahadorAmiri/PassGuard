@@ -1,4 +1,4 @@
-package ir.amirbahadoramiri.passkey
+package ir.amirbahadoramiri.passguard
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertThrows

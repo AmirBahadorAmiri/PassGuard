@@ -1,4 +1,4 @@
-package ir.amirbahadoramiri.passkey;
+package ir.amirbahadoramiri.passguard;
 
 import androidx.room.Dao;
 import androidx.room.Delete;
@@ -21,4 +21,7 @@ public interface PasswordDao {
 
     @Delete
     void delete(PasswordEntry entry);
+
+    @Query("UPDATE passwords SET label = :label, password = :password WHERE id = :id")
+    int updateEntry(long id, String label, String password);
 }
