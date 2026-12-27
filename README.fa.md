@@ -25,11 +25,12 @@
 
 ## App Preview
 
-تصاویر زیر صفحهٔ تولید پسورد و فهرست پسوردهای ذخیره‌شده را نمایش می‌دهند.
+تصاویر زیر صفحهٔ تولید پسورد و فهرست پسوردهای ذخیره‌شده را در دو حالت روشن و تیره نمایش می‌دهند.
 
-| تولید پسورد | پسوردهای ذخیره‌شده |
-|:---:|:---:|
-| <img width="220" height="491" alt="صفحهٔ تولید پسورد به همراه پسورد ساخته‌شده و گزینه‌های آن" src="screenshots/main.png" /> | <img width="220" height="491" alt="فهرست پسوردهای ذخیره‌شده با امکان نمایش، ویرایش، کپی و حذف" src="screenshots/saved-passwords.png" /> |
+| حالت | تولید پسورد | پسوردهای ذخیره‌شده |
+|:---:|:---:|:---:|
+| روشن | <p align="center"><img width="170" height="379" alt="صفحهٔ تولید پسورد در حالت روشن" src="screenshots/light_main.jpg" /></p> | <p align="center"><img width="170" height="379" alt="فهرست پسوردهای ذخیره‌شده در حالت روشن" src="screenshots/light_passlist.jpg" /></p> |
+| تیره | <p align="center"><img width="170" height="379" alt="صفحهٔ تولید پسورد در حالت تیره" src="screenshots/dark_main.jpg" /></p> | <p align="center"><img width="170" height="379" alt="فهرست پسوردهای ذخیره‌شده در حالت تیره" src="screenshots/dark_passlist.jpg" /></p> |
 
 ---
 

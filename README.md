@@ -25,11 +25,12 @@ The latest version is distributed through the GitHub Releases page.
 
 ## App Preview
 
-The following screenshots show the password generator screen and the saved passwords list.
+The following screenshots show the password generator screen and the saved passwords list in the light and dark themes.
 
-| Generator | Saved Passwords |
-|:---:|:---:|
-| <img width="220" height="491" alt="Password generator screen with the generated password and options" src="screenshots/main.png" /> | <img width="220" height="491" alt="List of saved passwords with reveal, edit, copy and delete actions" src="screenshots/saved-passwords.png" /> |
+| Theme | Generator | Saved Passwords |
+|:---:|:---:|:---:|
+| Light | <p align="center"><img width="170" height="379" alt="Password generator screen in the light theme" src="screenshots/light_main.jpg" /></p> | <p align="center"><img width="170" height="379" alt="Saved passwords list in the light theme" src="screenshots/light_passlist.jpg" /></p> |
+| Dark | <p align="center"><img width="170" height="379" alt="Password generator screen in the dark theme" src="screenshots/dark_main.jpg" /></p> | <p align="center"><img width="170" height="379" alt="Saved passwords list in the dark theme" src="screenshots/dark_passlist.jpg" /></p> |
 
 ---
 

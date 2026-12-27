@@ -3,8 +3,7 @@
 .kotlin/
 /local.properties
 /app/build/
-/app/release/*
-!/app/release/*.apk
+/app/release/
 *.jks
 *.keystore
 /.idea/caches
