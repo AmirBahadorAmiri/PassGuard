@@ -145,8 +145,11 @@ object ThemeManager {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
+        // Hold the new screen hidden until the reveal clip is ready, otherwise one frame flashes new content.
+        root.visibility = View.INVISIBLE
         root.post {
             if (background.parent == null) {
+                root.visibility = View.VISIBLE
                 recycle(reveal)
                 return@post
             }
@@ -168,8 +171,10 @@ object ThemeManager {
                     container.removeView(background)
                     background.setImageDrawable(null)
                     recycle(reveal)
+                    root.visibility = View.VISIBLE
                 }
             })
+            root.visibility = View.VISIBLE
             animation.start()
         }
     }
