@@ -5,8 +5,13 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.text.InputType
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -42,6 +47,7 @@ class MainActivity : AppCompatActivity() {
     private var currentPassword = ""
     private var generatedVisible = true
     private var typing: Runnable? = null
+    private var themeToggleBusy = false
 
     private val hideStatus = Runnable { statusAlert.isVisible = false }
 
@@ -115,6 +121,76 @@ class MainActivity : AppCompatActivity() {
         lengthValue.text = getString(R.string.length_value, lengthSlider.value.toInt())
 
         generatePassword()
+        setupThemeToggle()
+        ThemeManager.playPendingReveal(window.decorView as ViewGroup)
+    }
+
+    private fun setupThemeToggle() {
+        val button = findViewById<View>(R.id.themeToggleButton)
+        val sun = findViewById<ImageView>(R.id.themeSun)
+        val moon = findViewById<ImageView>(R.id.themeMoon)
+        val night = ThemeManager.isNight(this)
+        sun.visibility = if (night) View.GONE else View.VISIBLE
+        moon.visibility = if (night) View.VISIBLE else View.GONE
+        button.contentDescription = getString(
+            if (night) R.string.switch_to_day else R.string.switch_to_night
+        )
+        button.setOnClickListener {
+            if (themeToggleBusy) return@setOnClickListener
+            themeToggleBusy = true
+            val goingNight = !ThemeManager.isNight(this)
+            val outgoing = if (goingNight) sun else moon
+            val incoming = if (goingNight) moon else sun
+            outgoing.animate()
+                .alpha(0f)
+                .scaleX(0.4f)
+                .scaleY(0.4f)
+                .rotation(if (goingNight) -100f else 100f)
+                .setDuration(180L)
+                .setInterpolator(AccelerateInterpolator())
+                .withEndAction {
+                    outgoing.visibility = View.GONE
+                    outgoing.alpha = 1f
+                    outgoing.scaleX = 1f
+                    outgoing.scaleY = 1f
+                    outgoing.rotation = 0f
+                }
+                .start()
+            incoming.visibility = View.VISIBLE
+            incoming.alpha = 0f
+            incoming.scaleX = 0.4f
+            incoming.scaleY = 0.4f
+            incoming.rotation = if (goingNight) 100f else -100f
+            incoming.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .rotation(0f)
+                .setStartDelay(70L)
+                .setDuration(260L)
+                .setInterpolator(DecelerateInterpolator())
+                .start()
+            button.animate()
+                .scaleX(0.9f)
+                .scaleY(0.9f)
+                .setDuration(110L)
+                .withEndAction {
+                    button.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(240L)
+                        .setInterpolator(DecelerateInterpolator())
+                        .start()
+                }
+                .start()
+            button.contentDescription = getString(
+                if (goingNight) R.string.switch_to_day else R.string.switch_to_night
+            )
+            button.postDelayed({
+                ThemeManager.prepareReveal(this, window.decorView, button, goingNight)
+                ThemeManager.applyMode(this)
+            }, 360L)
+        }
     }
 
     private fun generatePassword(animate: Boolean = false) {
@@ -177,7 +253,7 @@ class MainActivity : AppCompatActivity() {
         generatedEye.imageTintList = ColorStateList.valueOf(
             ContextCompat.getColor(
                 this,
-                if (generatedVisible) R.color.chakra_teal_solid else R.color.chakra_fg_subtle
+                if (generatedVisible) R.color.claude_coral else R.color.claude_code_muted
             )
         )
         generatedEye.contentDescription = getString(
@@ -193,16 +269,16 @@ class MainActivity : AppCompatActivity() {
             .setEditTextHint(getString(R.string.label_hint))
             .setPositiveButtonText(getString(R.string.save))
             .setCancelable(true)
-            .setCardRadius(12)
-            .setCardBackgroundColor(chakra(R.color.chakra_bg_panel))
-            .setTitleTextColor(chakra(R.color.chakra_fg))
-            .setMessageTextColor(chakra(R.color.chakra_fg_muted))
-            .setPositiveButtonBackgroundColor(chakra(R.color.chakra_teal_solid))
-            .setPositiveButtonTextColor(chakra(R.color.chakra_on_solid))
-            .setPositiveButtonCornerRadius(8)
-            .setEditTextColor(chakra(R.color.chakra_fg))
-            .setEditTextHintColor(chakra(R.color.chakra_fg_subtle))
-            .setEditTextBackgroundColor(chakra(R.color.chakra_bg_muted))
+            .setCardRadius(16)
+            .setCardBackgroundColor(themeColor(R.color.claude_surface))
+            .setTitleTextColor(themeColor(R.color.claude_ink))
+            .setMessageTextColor(themeColor(R.color.claude_ink_secondary))
+            .setPositiveButtonBackgroundColor(themeColor(R.color.claude_coral))
+            .setPositiveButtonTextColor(themeColor(R.color.claude_on_accent))
+            .setPositiveButtonCornerRadius(10)
+            .setEditTextColor(themeColor(R.color.claude_ink))
+            .setEditTextHintColor(themeColor(R.color.claude_ink_muted))
+            .setEditTextBackgroundColor(themeColor(R.color.claude_surface_warm))
         dialog.setOnClickListener(object : OnInputListener {
             override fun onPositiveButtonClicked(value: String) {
                 dialog.dismiss()
@@ -219,23 +295,23 @@ class MainActivity : AppCompatActivity() {
             .setTitle(getString(R.string.add_custom_password))
             .setMessage("")
             .setCancelable(true)
-            .setCardRadius(12)
-            .setCardBackgroundColor(chakra(R.color.chakra_bg_panel))
-            .setTitleTextColor(chakra(R.color.chakra_fg))
-            .setMessageTextColor(chakra(R.color.chakra_fg_muted))
+            .setCardRadius(16)
+            .setCardBackgroundColor(themeColor(R.color.claude_surface))
+            .setTitleTextColor(themeColor(R.color.claude_ink))
+            .setMessageTextColor(themeColor(R.color.claude_ink_secondary))
             .addEditText(getString(R.string.label_hint))
             .addEditText(getString(R.string.password_hint))
             .setInputType(1, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
-            .setEditTextColor(chakra(R.color.chakra_fg))
-            .setEditTextHintColor(chakra(R.color.chakra_fg_subtle))
-            .setEditTextBackgroundColor(chakra(R.color.chakra_bg_muted))
+            .setEditTextColor(themeColor(R.color.claude_ink))
+            .setEditTextHintColor(themeColor(R.color.claude_ink_muted))
+            .setEditTextBackgroundColor(themeColor(R.color.claude_surface_warm))
             .addButton(getString(R.string.save))
             .addButton(getString(R.string.cancel))
-            .setButtonTextColor(0, chakra(R.color.chakra_on_solid))
-            .setButtonTextColor(1, chakra(R.color.chakra_fg))
-            .setButtonBackgroundColor(0, chakra(R.color.chakra_teal_solid))
+            .setButtonTextColor(0, themeColor(R.color.claude_on_accent))
+            .setButtonTextColor(1, themeColor(R.color.claude_ink))
+            .setButtonBackgroundColor(0, themeColor(R.color.claude_coral))
             .setButtonBackgroundColor(1, Color.TRANSPARENT)
-            .setButtonCornerRadius(8)
+            .setButtonCornerRadius(10)
         dialog.setOnClickListener(object : OnCustomDialogListener {
             override fun onButtonClicked(buttonIndex: Int, buttonText: String, editTextValues: List<String>) {
                 if (buttonIndex == 1) {
@@ -285,13 +361,13 @@ class MainActivity : AppCompatActivity() {
             .setMessage(message)
             .setPositiveButtonText(getString(R.string.ok))
             .setCancelable(true)
-            .setCardRadius(12)
-            .setCardBackgroundColor(chakra(R.color.chakra_bg_panel))
-            .setTitleTextColor(chakra(R.color.chakra_fg))
-            .setMessageTextColor(chakra(R.color.chakra_fg_muted))
-            .setPositiveButtonBackgroundColor(chakra(R.color.chakra_teal_solid))
-            .setPositiveButtonTextColor(chakra(R.color.chakra_on_solid))
-            .setPositiveButtonCornerRadius(8)
+            .setCardRadius(16)
+            .setCardBackgroundColor(themeColor(R.color.claude_surface))
+            .setTitleTextColor(themeColor(R.color.claude_ink))
+            .setMessageTextColor(themeColor(R.color.claude_ink_secondary))
+            .setPositiveButtonBackgroundColor(themeColor(R.color.claude_coral))
+            .setPositiveButtonTextColor(themeColor(R.color.claude_on_accent))
+            .setPositiveButtonCornerRadius(10)
         dialog.setOnClickListener(object : OnAlertListener {
             override fun onPositiveButtonClicked() {
                 dialog.dismiss()
@@ -300,12 +376,12 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
-    private fun chakra(resId: Int): Int = ContextCompat.getColor(this, resId)
+    private fun themeColor(resId: Int): Int = ContextCompat.getColor(this, resId)
 
     private fun showStatus(message: String) {
         statusAlert.setText(message)
         statusAlert.setBackgroundResource(R.drawable.bg_alert_success)
-        statusAlert.setTextColor(chakra(R.color.chakra_green_fg))
+        statusAlert.setTextColor(themeColor(R.color.claude_success_ink))
         statusAlert.isVisible = true
         statusAlert.removeCallbacks(hideStatus)
         statusAlert.postDelayed(hideStatus, 2500)

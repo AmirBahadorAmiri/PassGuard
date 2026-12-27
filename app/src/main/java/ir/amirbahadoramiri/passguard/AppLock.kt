@@ -30,6 +30,7 @@ class PassGuardApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        ThemeManager.applySavedMode(this)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
                 startedActivities++

@@ -51,7 +51,7 @@ class PasswordAdapter(
         holder.eye.imageTintList = ColorStateList.valueOf(
             ContextCompat.getColor(
                 context,
-                if (isRevealed) R.color.chakra_teal_solid else R.color.chakra_fg_subtle
+                if (isRevealed) R.color.claude_coral else R.color.claude_ink_muted
             )
         )
         holder.eye.contentDescription = context.getString(

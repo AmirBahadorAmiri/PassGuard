@@ -23,6 +23,8 @@
     <string name="save_dialog_title">ذخیره پسورد</string>
     <string name="save_dialog_message">یک اسم برای این پسورد بنویس، مثلاً «جیمیل».</string>
     <string name="add_custom_password">افزودن پسورد شخصی</string>
+    <string name="switch_to_night">فعال کردن حالت شب</string>
+    <string name="switch_to_day">فعال کردن حالت روز</string>
     <string name="label_hint">اسم</string>
     <string name="untitled">بدون نام</string>
     <string name="saved_toast">✓ پسورد ذخیره شد</string>
