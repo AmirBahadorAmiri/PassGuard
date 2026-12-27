@@ -3,14 +3,13 @@ package ir.amirbahadoramiri.passguard
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputType
 import android.view.WindowManager
-import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -21,11 +20,13 @@ import androidx.recyclerview.widget.RecyclerView
 import com.amirbahadoramiri.logger.Logger
 import com.github.amirbahadoramiri.telegramdialog.TelegramAlertDialog
 import com.github.amirbahadoramiri.telegramdialog.TelegramConfirmDialog
+import com.github.amirbahadoramiri.telegramdialog.TelegramCustomDialog
 import com.github.amirbahadoramiri.telegramdialog.TelegramInputDialog
 import com.github.amirbahadoramiri.telegramdialog.TelegramLoadingDialog
 import com.github.amirbahadoramiri.telegramdialog.direction.DialogDirection
 import com.github.amirbahadoramiri.telegramdialog.listeners.OnAlertListener
 import com.github.amirbahadoramiri.telegramdialog.listeners.OnConfirmListener
+import com.github.amirbahadoramiri.telegramdialog.listeners.OnCustomDialogListener
 import com.github.amirbahadoramiri.telegramdialog.listeners.OnInputListener
 import java.util.concurrent.Executors
 
@@ -165,32 +166,47 @@ class PasswordsActivity : AppCompatActivity() {
             showError(getString(R.string.decrypt_failed))
             return
         }
-        val view = layoutInflater.inflate(R.layout.dialog_edit_password, null)
-        val labelInput = view.findViewById<EditText>(R.id.editLabel)
-        val passwordInput = view.findViewById<EditText>(R.id.editPassword)
-        labelInput.setText(entry.label ?: "")
-        passwordInput.setText(current)
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.edit_dialog_title)
-            .setView(view)
-            .setPositiveButton(R.string.save, null)
-            .setNegativeButton(R.string.cancel, null)
-            .create()
-        dialog.show()
-        dialog.window?.setFlags(
-            WindowManager.LayoutParams.FLAG_SECURE,
-            WindowManager.LayoutParams.FLAG_SECURE
-        )
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val label = labelInput.text.toString().trim().ifEmpty { getString(R.string.untitled) }
-            val password = passwordInput.text.toString()
-            if (password.isEmpty()) {
-                showError(getString(R.string.password_empty))
-                return@setOnClickListener
+        val dialog = TelegramCustomDialog(this)
+            .setDirection(DialogDirection.RTL)
+            .setTitle(getString(R.string.edit_dialog_title))
+            .setMessage("")
+            .setCancelable(true)
+            .setCardRadius(12)
+            .setCardBackgroundColor(chakra(R.color.chakra_bg_panel))
+            .setTitleTextColor(chakra(R.color.chakra_fg))
+            .setMessageTextColor(chakra(R.color.chakra_fg_muted))
+            .addEditText(getString(R.string.label_hint))
+            .addEditText(getString(R.string.password_hint))
+            .setEditTextValue(0, entry.label ?: "")
+            .setEditTextValue(1, current)
+            .setInputType(1, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)
+            .setEditTextColor(chakra(R.color.chakra_fg))
+            .setEditTextHintColor(chakra(R.color.chakra_fg_subtle))
+            .setEditTextBackgroundColor(chakra(R.color.chakra_bg_muted))
+            .addButton(getString(R.string.save))
+            .addButton(getString(R.string.cancel))
+            .setButtonTextColor(0, chakra(R.color.chakra_on_solid))
+            .setButtonTextColor(1, chakra(R.color.chakra_fg))
+            .setButtonBackgroundColor(0, chakra(R.color.chakra_teal_solid))
+            .setButtonBackgroundColor(1, Color.TRANSPARENT)
+            .setButtonCornerRadius(8)
+        dialog.setOnClickListener(object : OnCustomDialogListener {
+            override fun onButtonClicked(buttonIndex: Int, buttonText: String, editTextValues: List<String>) {
+                if (buttonIndex == 1) {
+                    dialog.dismiss()
+                    return
+                }
+                val password = editTextValues[1]
+                if (password.isEmpty()) {
+                    showError(getString(R.string.password_empty))
+                    return
+                }
+                val label = editTextValues[0].trim().ifEmpty { getString(R.string.untitled) }
+                dialog.dismiss()
+                updatePassword(entry.id, label, password)
             }
-            dialog.dismiss()
-            updatePassword(entry.id, label, password)
-        }
+        })
+        dialog.show()
     }
 
     private fun updatePassword(id: Long, label: String, password: String) {
